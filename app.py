@@ -188,7 +188,7 @@ def update_graph(patient_data_dict):
             ))
             
             # Add included datapoints
-            included_data = patient_subset[patient_subset['included'] == True]
+            included_data = patient_subset[patient_subset['included']]
             if not included_data.empty:
                 fig.add_trace(go.Scatter(
                     x=included_data['PiO2(kPa)'],
@@ -204,7 +204,7 @@ def update_graph(patient_data_dict):
                 ))
             
             # Add excluded datapoints
-            excluded_data = patient_subset[patient_subset['included'] == False]
+            excluded_data = patient_subset[~patient_subset['included']]
             if not excluded_data.empty:
                 fig.add_trace(go.Scatter(
                     x=excluded_data['PiO2(kPa)'],
@@ -272,12 +272,13 @@ def toggle_point(click_data, reset_clicks, patient_data_dict):
     
     if trigger_id == 'odc-graph' and click_data is not None:
         # Check if clicked point has customdata (patient datapoint)
-        point = click_data['points'][0]
-        if 'customdata' in point:
-            idx = point['customdata']
-            if idx in current_patient_df.index:
-                # Toggle the included status
-                current_patient_df.at[idx, 'included'] = not current_patient_df.at[idx, 'included']
+        if 'points' in click_data and len(click_data['points']) > 0:
+            point = click_data['points'][0]
+            if 'customdata' in point:
+                idx = point['customdata']
+                if idx in current_patient_df.index:
+                    # Toggle the included status
+                    current_patient_df.at[idx, 'included'] = not current_patient_df.at[idx, 'included']
     
     return current_patient_df.to_dict('records')
 
@@ -303,4 +304,6 @@ if __name__ == '__main__':
     print(f"Hill coefficient: {hill_n:.3f}")
     print(f"\nStarting application on http://127.0.0.1:8050")
     print("Click on patient datapoints to toggle inclusion/exclusion\n")
-    app.run_server(debug=True, host='0.0.0.0', port=8050)
+    # Debug mode is enabled for local development only
+    # For production use, set debug=False and use appropriate hosting
+    app.run_server(debug=True, host='127.0.0.1', port=8050)
